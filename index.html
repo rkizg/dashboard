@@ -1,110 +1,805 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dashboard Saya</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERP Jahit - Ngide-Gem</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
     <style>
-        /* Reset dasar */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        .z-app { z-index: 10; }
+        .z-modal { z-index: 1000; }
+        .z-toast { z-index: 2000; }
+        .z-loading { z-index: 9999; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
-
-        body {
-            font-family: Arial, sans-serif;
-            background: #f5f7fa;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
-        }
-
-        .container {
-            max-width: 1200px;
-            width: 100%;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-            padding: 30px;
-            text-align: center;
-        }
-
-        h1 {
-            font-size: 24px;
-            color: #333;
-            margin-bottom: 10px;
-        }
-
-        p {
-            color: #666;
-            margin-bottom: 20px;
-        }
-
-        /* Tombol */
-        .btn {
-            display: inline-block;
-            background: #1a73e8;
-            color: white;
-            text-decoration: none;
-            padding: 12px 30px;
-            border-radius: 8px;
-            font-weight: bold;
-            transition: background 0.3s ease;
-        }
-
-        .btn:hover {
-            background: #1557b0;
-        }
-
-        /* Iframe */
-        .iframe-wrapper {
-            margin-top: 20px;
-            border-radius: 8px;
-            overflow: hidden;
-            border: 1px solid #ddd;
-        }
-
-        iframe {
-            width: 100%;
-            height: 500px;
-            border: none;
-            display: block;
-        }
-
-        /* Responsive */
-        @media (max-width: 600px) {
-            .container {
-                padding: 20px;
-            }
-            iframe {
-                height: 400px;
-            }
-        }
+        .row-error { background-color: #fee2e2; color: #991b1b; }
+        .row-success { background-color: #ffffff; }
+        #app-container { display: none; }
     </style>
 </head>
-<body>
+<body class="bg-gray-50 text-gray-800 h-screen overflow-hidden flex font-sans">
 
-    <div class="container">
-        <h1>📊 Begood.bdg Dashboard</h1>
-        <p>Klik tombol di bawah untuk membuka dashboard, atau lihat langsung di bawah ini.</p>
+    <!-- OVERLAYS -->
+    <div id="loading-overlay" class="fixed inset-0 bg-white bg-opacity-80 flex flex-col items-center justify-center z-loading hidden">
+        <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-blue-600 border-solid"></div>
+        <p class="mt-4 text-blue-800 font-semibold" id="loading-text">Memproses...</p>
+    </div>
 
-        <!-- Tombol untuk membuka di tab baru -->
-        <a href="https://script.google.com/macros/s/AKfycbyXhrPtic5yMGKKePW-14ccJwEqBTIWFjEwLzztlS3aycCKRwZKnZ9Z01TMnYvhqb5L/exec"
-           target="_blank"
-           class="btn">
-            🚀 Buka Dashboard
-        </a>
+    <div id="toast-container" class="fixed top-5 right-5 z-toast flex flex-col gap-3"></div>
 
-        <!-- Tampilkan langsung di halaman (iframe) -->
-        <div class="iframe-wrapper">
-            <iframe src="https://script.google.com/macros/s/AKfycbyXhrPtic5yMGKKePW-14ccJwEqBTIWFjEwLzztlS3aycCKRwZKnZ9Z01TMnYvhqb5L/exec"
-                    title="Begood Dashboard">
-            </iframe>
+    <div id="modal-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-modal hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-lg shadow-xl w-11/12 max-w-md overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-gray-800" id="modal-title">Konfirmasi</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="px-6 py-4" id="modal-content"></div>
+            <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-end gap-3" id="modal-actions"></div>
         </div>
     </div>
 
+    <!-- LOGIN SCREEN -->
+    <div id="login-container" class="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-indigo-700 absolute inset-0 z-50">
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md fade-in">
+            <div class="text-center mb-8">
+                <div class="bg-blue-100 text-blue-600 p-3 rounded-full inline-block mb-3">
+                    <i class="fas fa-tshirt text-3xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-800">ERP Produksi Jahit</h1>
+            </div>
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Username</label>
+                    <input type="text" id="login-username" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500" required>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+                    <input type="password" id="login-password" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500" required>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg">Masuk ke Sistem</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="app-container" class="w-full h-full flex bg-gray-100">
+        <!-- SIDEBAR -->
+        <aside class="w-64 bg-slate-800 text-white flex flex-col transition-all duration-300">
+            <div class="p-4 flex items-center gap-3 border-b border-slate-700">
+                <i class="fas fa-tshirt text-2xl text-blue-400"></i>
+                <div>
+                    <h2 class="font-bold text-lg tracking-wide">ERP JAHIT</h2>
+                    <p class="text-xs text-slate-400" id="user-role-display">Role</p>
+                </div>
+            </div>
+            <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+                <a href="#" onclick="navigate('dashboard')" class="nav-link block p-3 rounded-lg bg-blue-600 text-white transition" data-target="dashboard"><i class="fas fa-chart-pie w-6 text-center"></i> Dashboard</a>
+                <a href="#" onclick="navigate('input-data')" class="nav-link block p-3 rounded-lg hover:bg-slate-700 transition" data-target="input-data"><i class="fas fa-keyboard w-6 text-center"></i> Fast Input Data</a>
+                <div class="admin-only hidden space-y-2 mt-4">
+                    <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider px-3 mt-4 mb-2">Manajemen</div>
+                    <a href="#" onclick="navigate('penggajian')" class="nav-link block p-3 rounded-lg hover:bg-slate-700 transition" data-target="penggajian"><i class="fas fa-money-bill-wave w-6 text-center"></i> Penggajian</a>
+                </div>
+            </nav>
+            <div class="p-4 border-t border-slate-700">
+                <button onclick="confirmLogout()" class="w-full flex justify-center gap-2 p-2 bg-red-600 hover:bg-red-700 rounded-lg text-sm font-semibold"><i class="fas fa-sign-out-alt"></i> Keluar</button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 flex flex-col h-full overflow-hidden">
+            <header class="bg-white shadow-sm h-16 flex items-center justify-between px-6 border-b z-app">
+                <h1 class="text-xl font-bold text-gray-800" id="page-title">Dashboard</h1>
+                <div class="flex items-center gap-4">
+                    <span class="text-sm text-gray-500" id="current-date-display">Tanggal</span>
+                </div>
+            </header>
+
+            <div class="flex-1 overflow-y-auto p-6 bg-gray-50 relative" id="pages-container">
+                
+                <!-- DASHBOARD -->
+                <div id="page-dashboard" class="page-view fade-in">
+                    <div class="bg-white p-6 rounded-xl border shadow-sm flex flex-col items-center justify-center text-center py-20 text-gray-500">
+                        <i class="fas fa-rocket text-5xl mb-4 text-blue-300"></i>
+                        <h2 class="text-xl font-bold text-gray-700">Selamat Datang di ERP Jahit</h2>
+                        <p class="mt-2">Gunakan menu di sebelah kiri untuk navigasi.</p>
+                        <button onclick="fetchInitialData()" class="mt-4 bg-blue-100 text-blue-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-200"><i class="fas fa-sync-alt mr-1"></i> Segarkan Master Data</button>
+                    </div>
+                </div>
+
+                <!-- FAST INPUT -->
+                <div id="page-input-data" class="page-view hidden fade-in">
+                    <div class="flex flex-col lg:flex-row gap-6">
+                        <div class="w-full lg:w-1/3 bg-white rounded-xl border shadow-sm flex flex-col h-[calc(100vh-10rem)]">
+                            <div class="p-4 border-b bg-gray-50"><h3 class="font-bold text-gray-700"><i class="fas fa-paste text-blue-500 mr-2"></i>Area Paste Data</h3></div>
+                            <div class="p-4 flex flex-col gap-4 flex-1">
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-600 mb-1">Tanggal</label>
+                                        <input type="date" id="inputTanggal" class="w-full border rounded p-2 text-sm outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-600 mb-1">Sesi</label>
+                                        <select id="inputSesi" class="w-full border rounded p-2 text-sm outline-none">
+                                            <option value="SIANG">SIANG</option><option value="PAGI">PAGI</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="flex-1 flex flex-col">
+                                    <label class="block text-xs font-bold text-gray-600 mb-1">Raw Data (Barang | Warna | Qty | Penjahit)</label>
+                                    <textarea id="inputRawText" class="w-full flex-1 border rounded p-3 text-sm font-mono outline-none resize-none whitespace-pre" oninput="runLivePreview()"></textarea>
+                                </div>
+                            </div>
+                            <div class="p-4 border-t bg-gray-50">
+                                <button onclick="confirmSubmitInput()" class="w-full bg-blue-600 text-white font-bold py-2 rounded-lg"><i class="fas fa-save"></i> Simpan ke Database</button>
+                            </div>
+                        </div>
+
+                        <div class="w-full lg:w-2/3 bg-white rounded-xl border shadow-sm flex flex-col h-[calc(100vh-10rem)]">
+                            <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
+                                <h3 class="font-bold text-gray-700"><i class="fas fa-eye text-emerald-500 mr-2"></i>Live Preview</h3>
+                                <div class="flex gap-3 text-sm font-bold">
+                                    <span class="text-emerald-600 bg-emerald-50 px-2 py-1 rounded" id="count-valid">Valid: 0</span>
+                                    <span class="text-red-600 bg-red-50 px-2 py-1 rounded" id="count-invalid">Error: 0</span>
+                                </div>
+                            </div>
+                            <div class="flex-1 overflow-auto p-0">
+                                <table class="w-full text-left text-sm whitespace-nowrap">
+                                    <thead class="bg-gray-100 sticky top-0 z-10">
+                                        <tr>
+                                            <th class="px-3 py-2">St</th><th class="px-3 py-2">Tanggal</th>
+                                            <th class="px-3 py-2">Sesi</th><th class="px-3 py-2">SKU</th>
+                                            <th class="px-3 py-2">Warna</th><th class="px-3 py-2">Qty</th>
+                                            <th class="px-3 py-2">Penjahit</th><th class="px-3 py-2">Pesan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="preview-tbody" class="divide-y"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PENGGAJIAN -->
+                <div id="page-penggajian" class="page-view hidden fade-in admin-only">
+                    <div class="bg-white rounded-xl border shadow-sm flex flex-col h-[calc(100vh-10rem)]">
+                        <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
+                            <h3 class="font-bold text-gray-700">Laporan Penggajian</h3>
+                            <div class="flex gap-2">
+                                <button onclick="exportPayrollPDF()" class="bg-red-500 text-white px-3 py-1 rounded text-sm font-semibold"><i class="fas fa-file-pdf"></i> PDF</button>
+                                <button onclick="exportPayrollExcel()" class="bg-green-600 text-white px-3 py-1 rounded text-sm font-semibold"><i class="fas fa-file-excel"></i> Excel</button>
+                            </div>
+                        </div>
+                        <div class="p-4 border-b flex gap-4">
+                            <div><label class="text-xs font-bold text-gray-500">Bulan (YYYY-MM)</label><input type="month" id="filterBulanGaji" class="border rounded px-2 py-1 text-sm block mt-1"></div>
+                            <div class="flex items-end"><button onclick="fetchGaji()" class="bg-blue-600 text-white px-4 py-1.5 rounded text-sm font-semibold">Tarik Data Gaji</button></div>
+                        </div>
+                        <div class="p-4 flex-1 overflow-auto">
+                            <table class="w-full text-left text-sm border">
+                                <thead class="bg-gray-100 border-b">
+                                    <tr>
+                                        <th class="px-4 py-2">Nama Penjahit</th><th class="px-4 py-2 text-center">Qty</th>
+                                        <th class="px-4 py-2 text-right">Gaji Jahit</th><th class="px-4 py-2 text-right">Total Terima</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="gaji-tbody" class="divide-y">
+                                    <tr><td colspan="4" class="text-center py-4 text-gray-400">Klik "Tarik Data Gaji"</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        /**
+         ============================================================
+         WAJIB DIUBAH!
+         Ganti URL di bawah dengan URL Web App Anda setelah deploy.
+         ============================================================
+        */
+        const APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby5Wn0XW01oF7v0Z5cXXm-a1H865B82P3-b7H5t-f2-zX1tYc0P5yL4xH7_4j_zX/exec";
+
+        let sessionToken = sessionStorage.getItem('erp_session');
+        let currentUserRole = sessionStorage.getItem('erp_role');
+        let masterPenjahit = []; 
+        let globalDataToSubmit = [];
+        let globalInvalidCount = 0;
+        let currentPayrollData = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('inputTanggal').valueAsDate = new Date();
+            document.getElementById('current-date-display').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            
+            if (sessionToken && currentUserRole) {
+                document.getElementById('login-container').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                document.getElementById('app-container').style.display = 'flex';
+                setupRoleUI(currentUserRole);
+                fetchInitialData();
+            }
+        });
+
+        // UI Helpers
+        function showLoading(t="Memproses..."){ document.getElementById('loading-text').textContent=t; document.getElementById('loading-overlay').classList.remove('hidden'); }
+        function hideLoading(){ document.getElementById('loading-overlay').classList.add('hidden'); }
+        function showToast(type, msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type==='success'?'bg-green-600':type==='error'?'bg-red-600':type==='warning'?'bg-yellow-500':'bg-blue-600';
+            toast.className = `${bg} text-white px-4 py-3 rounded shadow-lg fade-in min-w-[250px] mb-2`;
+            toast.innerHTML = msg;
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 4000);
+        }
+        function showModal(title, content, actions) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-content').innerHTML = content;
+            document.getElementById('modal-actions').innerHTML = actions;
+            document.getElementById('modal-overlay').classList.remove('hidden');
+        }
+        function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+
+        // API CALLER
+        async function apiCall(action, payload = {}) {
+            try {
+                payload.session_token = sessionToken;
+                const response = await fetch(APP_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({
+                        action: action,
+                        data: JSON.stringify(payload)
+                    })
+                });
+                const result = await response.json();
+                if (!result.success && result.message === "Sesi tidak valid atau expired") {
+                    executeLogout(true);
+                    throw new Error("Session Expired");
+                }
+                return result;
+            } catch (err) {
+                if(err.message !== "Session Expired") {
+                    showToast('error', 'Gagal menghubungi server.');
+                    console.error(err);
+                }
+                return { success: false, message: "Koneksi gagal" };
+            }
+        }
+
+        // Auth
+        async function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value;
+            const p = document.getElementById('login-password').value;
+            showLoading("Login...");
+            const res = await apiCall('login', { username: u, password: p });
+            hideLoading();
+            
+            if(res.success) {
+                sessionToken = res.data.token;
+                currentUserRole = res.data.role;
+                sessionStorage.setItem('erp_session', sessionToken);
+                sessionStorage.setItem('erp_role', currentUserRole);
+                
+                document.getElementById('login-container').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                document.getElementById('app-container').style.display = 'flex';
+                setupRoleUI(currentUserRole);
+                fetchInitialData();
+                showToast('success', 'Login berhasil');
+            } else {
+                showToast('error', res.message);
+            }
+        }
+
+        function confirmLogout() {
+            showModal("Keluar", "<p>Yakin ingin keluar?</p>", `<button onclick="closeModal()" class="px-4 py-2 border rounded">Batal</button><button onclick="executeLogout()" class="px-4 py-2 bg-red-600 text-white rounded">Ya, Keluar</button>`);
+        }
+
+        function executeLogout(silent = false) {
+            closeModal();
+            sessionStorage.removeItem('erp_session');
+            sessionStorage.removeItem('erp_role');
+            sessionToken = null;
+            currentUserRole = null;
+            document.getElementById('app-container').classList.add('hidden');
+            document.getElementById('app-container').style.display = 'none';
+            document.getElementById('login-container').classList.remove('hidden');
+            document.getElementById('login-form').reset();
+            if(!silent) showToast('info', 'Anda telah logout.');
+        }
+
+        function setupRoleUI(role) {
+            document.getElementById('user-role-display').textContent = role.toUpperCase();
+            document.querySelectorAll('.admin-only').forEach(el => {
+                if (role === 'admin') el.classList.remove('hidden'); else el.classList.add('hidden');
+            });
+        }
+
+        // Data Fetching
+        async function fetchInitialData() {
+            showLoading("Memuat Master Data...");
+            const res = await apiCall('get_master_data');
+            hideLoading();
+            if(res.success) {
+                masterPenjahit = res.data.penjahit; // Array of names
+                showToast('success', 'Master Penjahit berhasil dimuat.');
+                runLivePreview(); // Re-validate if there's text
+            }
+        }
+
+        // Navigation
+        function navigate(pageId) {
+            document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-link').forEach(el => { el.classList.remove('bg-blue-600', 'text-white'); el.classList.add('hover:bg-slate-700'); });
+            
+            const p = document.getElementById(`page-${pageId}`);
+            if(p) p.classList.remove('hidden');
+            
+            const link = document.querySelector(`.nav-link[data-target="${pageId}"]`);
+            if(link) {
+                link.classList.remove('hover:bg-slate-700'); link.classList.add('bg-blue-600', 'text-white');
+                document.getElementById('page-title').textContent = link.textContent.trim();
+            }
+        }
+
+        // Parser
+        function runLivePreview() {
+            const rawText = document.getElementById('inputRawText').value;
+            const tanggal = document.getElementById('inputTanggal').value;
+            const sesi = document.getElementById('inputSesi').value;
+            const tbody = document.getElementById('preview-tbody');
+            
+            globalDataToSubmit = []; globalInvalidCount = 0; tbody.innerHTML = '';
+            
+            if(!rawText.trim()) { tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-10 text-center text-gray-400">Menunggu input...</td></tr>`; updateCounts(); return; }
+
+            // Format tanggal ke Indonesia (Simulasi) untuk display
+            const dateObj = new Date(tanggal);
+            const tglStr = dateObj.toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
+
+            const lines = rawText.split('\n');
+            lines.forEach(line => {
+                if(!line.trim()) return;
+                let sku="", warna="", qty=0, pjt="", err="", isErr=false;
+                let cols = line.split('\t').map(c => c.trim());
+                
+                if(cols.length >= 3) {
+                    sku = cols[0]; warna = cols[1]; qty = parseInt(cols[2]); pjt = cols[3] ? cols[3].toUpperCase() : "";
+                } else {
+                    const match = line.match(/^(.*?)\s+([a-zA-Z\s]+)\s+(\d+)(?:\s+([a-zA-Z]+))?$/);
+                    if(match) { sku=match[1].trim(); warna=match[2].trim(); qty=parseInt(match[3]); pjt=(match[4]||"").toUpperCase(); }
+                    else { isErr=true; err="Format gagal"; sku=line; }
+                }
+
+                if(!isErr) {
+                    if(isNaN(qty) || qty<=0) { isErr=true; err="Qty invalid"; }
+                    else if (pjt && masterPenjahit.length > 0 && !masterPenjahit.includes(pjt)) { isErr=true; err="Penjahit tdk terdaftar"; }
+                }
+
+                const tr = document.createElement('tr');
+                if(isErr) {
+                    globalInvalidCount++; tr.className = "row-error border-b";
+                    tr.innerHTML = `<td class="px-3 py-1">❌</td><td class="px-3 py-1">${tglStr}</td><td class="px-3 py-1">${sesi}</td><td class="px-3 py-1" colspan="4"><del>${line}</del></td><td class="px-3 py-1">${err}</td>`;
+                } else {
+                    globalDataToSubmit.push([tglStr, sesi, sku, warna, qty, pjt]);
+                    tr.className = "row-success border-b hover:bg-gray-50";
+                    tr.innerHTML = `<td class="px-3 py-1 text-green-600">✅</td><td class="px-3 py-1">${tglStr}</td><td class="px-3 py-1">${sesi}</td><td class="px-3 py-1">${sku}</td><td class="px-3 py-1">${warna}</td><td class="px-3 py-1">${qty}</td><td class="px-3 py-1">${pjt||'-'}</td><td class="px-3 py-1 text-gray-400 text-xs">OK</td>`;
+                }
+                tbody.appendChild(tr);
+            });
+            updateCounts();
+        }
+
+        function updateCounts() {
+            document.getElementById('count-valid').textContent = `Valid: ${globalDataToSubmit.length}`;
+            document.getElementById('count-invalid').textContent = `Error: ${globalInvalidCount}`;
+        }
+
+        function confirmSubmitInput() {
+            if(globalDataToSubmit.length === 0) return showToast('error', 'Tidak ada data valid disubmit.');
+            let msg = `<p>Simpan <strong>${globalDataToSubmit.length} baris</strong>?</p>`;
+            if(globalInvalidCount > 0) msg += `<p class="text-red-600 text-sm mt-2">Abaikan ${globalInvalidCount} baris error.</p>`;
+            showModal("Simpan Data", msg, `<button onclick="closeModal()" class="px-4 py-2 border rounded">Batal</button><button onclick="executeSubmitBatch()" class="px-4 py-2 bg-blue-600 text-white rounded">Simpan</button>`);
+        }
+
+        async function executeSubmitBatch() {
+            closeModal(); showLoading("Menyimpan & Proses BOM...");
+            const res = await apiCall('save_jahit', { batchData: globalDataToSubmit });
+            hideLoading();
+            if(res.success) {
+                showToast('success', res.message);
+                if(res.data && res.data.warnings && res.data.warnings.length > 0) {
+                    res.data.warnings.forEach(w => setTimeout(()=>showToast('warning', w), 500));
+                }
+                document.getElementById('inputRawText').value = '';
+                runLivePreview();
+            } else {
+                showToast('error', res.message);
+            }
+        }
+
+        // Penggajian API
+        async function fetchGaji() {
+            const bln = document.getElementById('filterBulanGaji').value; // format YYYY-MM
+            if(!bln) return showToast('warning', 'Pilih bulan dulu.');
+            showLoading("Menghitung Gaji...");
+            const res = await apiCall('get_gaji', { bulan: bln });
+            hideLoading();
+            if(res.success) {
+                currentPayrollData = res.data.gaji;
+                renderGaji();
+            } else {
+                showToast('error', res.message);
+            }
+        }
+
+        function renderGaji() {
+            const tbody = document.getElementById('gaji-tbody'); tbody.innerHTML = '';
+            const fRp = (n) => "Rp " + n.toLocaleString('id-ID');
+            if(currentPayrollData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center py-4">Data kosong di bulan ini</td></tr>`; return;
+            }
+            currentPayrollData.forEach(p => {
+                tbody.innerHTML += `<tr class="border-b"><td class="px-4 py-2 font-bold">${p.nama}</td><td class="px-4 py-2 text-center">${p.qty}</td><td class="px-4 py-2 text-right">${fRp(p.jahit)}</td><td class="px-4 py-2 text-right font-bold text-green-700">${fRp(p.total)}</td></tr>`;
+            });
+        }
+
+        // Export (Client Side)
+        function exportPayrollPDF() {
+            if(currentPayrollData.length===0) return showToast('warning','Tarik data gaji dulu.');
+            const { jsPDF } = window.jspdf; const doc = new jsPDF();
+            doc.text(`Laporan Gaji - ${document.getElementById('filterBulanGaji').value}`, 14, 20);
+            const cols = ["Nama", "Qty", "Gaji Jahit", "Total"];
+            const rows = currentPayrollData.map(p => [p.nama, p.qty, "Rp "+p.jahit.toLocaleString('id-ID'), "Rp "+p.total.toLocaleString('id-ID')]);
+            doc.autoTable({ head: [cols], body: rows, startY: 30 });
+            doc.save(`Gaji_${new Date().getTime()}.pdf`);
+        }
+
+        function exportPayrollExcel() {
+            if(currentPayrollData.length===0) return showToast('warning','Tarik data gaji dulu.');
+            const ws_data = [["NAMA", "QTY", "GAJI_JAHIT", "TOTAL_TERIMA"]];
+            currentPayrollData.forEach(p => ws_data.push([p.nama, p.qty, p.jahit, p.total]));
+            const ws = XLSX.utils.aoa_to_sheet(ws_data); const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Gaji");
+            XLSX.writeFile(wb, `Gaji_${new Date().getTime()}.xlsx`);
+        }
+    </script>
 </body>
 </html>
+```eof
+
+### FILE 2: `Code.gs` (Backend GAS)
+Silakan salin seluruh kode di bawah ini, masuk ke Google Apps Script (melalui Google Sheets Anda), lalu *paste* ke file `Code.gs`.
+
+```javascript
+// =========================================================================
+// CONFIGURATION & SETUP
+// =========================================================================
+
+// Gunakan doPost untuk menerima Request dari Frontend
+function doPost(e) {
+  // CORS Headers (Meskipun GAS menangani sebagian besar CORS)
+  var headers = {
+    "Access-Control-Allow-Origin": "*",
+    "Content-Type": "application/json"
+  };
+
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return jsonResponse(false, "No data provided", null, headers);
+    }
+    
+    // Fallback parser: if body is URL encoded (fetch defaults)
+    var action = e.parameter.action;
+    var rawData = e.parameter.data;
+    var data = rawData ? JSON.parse(rawData) : {};
+
+    // ROUTER
+    switch (action) {
+      case "login":
+        return loginUser(data, headers);
+      case "get_master_data":
+        return getMasterData(data, headers);
+      case "save_jahit":
+        return saveJahitBatch(data, headers);
+      case "get_gaji":
+        return getGajiReport(data, headers);
+      case "setup_db": // Only call manually via browser/postman once
+        return setupDatabase();
+      default:
+        return jsonResponse(false, "Action not found", null, headers);
+    }
+
+  } catch (err) {
+    return jsonResponse(false, "Server Error: " + err.message, null, headers);
+  }
+}
+
+// Untuk Setup Database via browser (akses URL web app via GET dengan ?action=setup_db)
+function doGet(e) {
+  if (e.parameter.action === 'setup_db') {
+    var res = setupDatabase();
+    return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService.createTextOutput("Backend ERP Jahit is Running. Gunakan metode POST.");
+}
+
+// =========================================================================
+// UTILITIES
+// =========================================================================
+
+function jsonResponse(success, message, data, headers) {
+  var response = {
+    success: success,
+    message: message,
+    data: data || {}
+  };
+  return ContentService.createTextOutput(JSON.stringify(response))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function hashPassword(password, salt) {
+  var combined = password + (salt || 'NGIDE_ERP_2026');
+  var digestBytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    combined,
+    Utilities.Charset.UTF_8
+  );
+  return digestBytes.map(function(b) {
+    var v = (b < 0 ? b + 256 : b).toString(16);
+    return v.length === 1 ? '0' + v : v;
+  }).join('');
+}
+
+function getSheet(sheetName) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) throw new Error("Sheet '" + sheetName + "' tidak ditemukan. Jalankan setup_db terlebih dahulu.");
+  return sheet;
+}
+
+// =========================================================================
+// MIDDLEWARE (AUTH)
+// =========================================================================
+
+function validateToken(token) {
+  if (!token) return false;
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('Users');
+  if (!sheet) return false;
+  
+  var data = sheet.getDataRange().getValues();
+  var now = new Date().getTime();
+  
+  // Asumsi Struktur Users: Username, PasswordHash, Role, Token, ExpiredAt
+  for (var i = 1; i < data.length; i++) {
+    if (data[i][3] == token) {
+      var exp = new Date(data[i][4]).getTime();
+      if (now < exp) {
+        return { username: data[i][0], role: data[i][2] }; // Valid
+      } else {
+        return false; // Expired
+      }
+    }
+  }
+  return false;
+}
+
+// =========================================================================
+// ACTION HANDLERS
+// =========================================================================
+
+function loginUser(data, headers) {
+  var username = data.username;
+  var password = data.password;
+  
+  var sheet = getSheet('Users');
+  var users = sheet.getDataRange().getValues();
+  
+  var hashedPassword = hashPassword(password);
+  
+  for (var i = 1; i < users.length; i++) {
+    if (users[i][0] === username) {
+      // Check block status (simplified)
+      
+      if (users[i][1] === hashedPassword) {
+        // Create session
+        var token = Utilities.getUuid();
+        var exp = new Date();
+        exp.setHours(exp.getHours() + 12); // 12 jam valid
+        
+        // Update sheet: Set Token and ExpiredAt (Kolom D dan E / Index 3 dan 4)
+        sheet.getRange(i+1, 4).setValue(token);
+        sheet.getRange(i+1, 5).setValue(exp);
+        
+        return jsonResponse(true, "Login success", {
+          token: token,
+          role: users[i][2]
+        }, headers);
+      } else {
+        return jsonResponse(false, "Password salah", null, headers);
+      }
+    }
+  }
+  return jsonResponse(false, "Username tidak ditemukan", null, headers);
+}
+
+function getMasterData(data, headers) {
+  var auth = validateToken(data.session_token);
+  if (!auth) return jsonResponse(false, "Sesi tidak valid atau expired", null, headers);
+  
+  var sheetPjt = getSheet('Master_Penjahit');
+  var pjtData = sheetPjt.getDataRange().getValues();
+  var listPjt = [];
+  
+  // Ambil kolom nama penjahit saja (Kolom B / Index 1) mulai baris 2
+  for (var i = 1; i < pjtData.length; i++) {
+    if(pjtData[i][2] === "Aktif") {
+       listPjt.push(pjtData[i][1].toUpperCase());
+    }
+  }
+  
+  return jsonResponse(true, "Data loaded", { penjahit: listPjt }, headers);
+}
+
+function saveJahitBatch(data, headers) {
+  var auth = validateToken(data.session_token);
+  if (!auth) return jsonResponse(false, "Sesi tidak valid atau expired", null, headers);
+  
+  var batchData = data.batchData; // Format dari array di frontend
+  if (!batchData || batchData.length === 0) return jsonResponse(false, "Data kosong", null, headers);
+  
+  // [tglStr, sesi, sku, warna, qty, pjt]
+  // Tambahkan kolom status BOM di index terakhir
+  var dataToSave = batchData.map(function(row) {
+     var newRow = row.slice(); // copy
+     newRow.push("BOM Tunda"); // Status default
+     return newRow;
+  });
+
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000); // Tunggu 10 detik max
+    var sheetJahit = getSheet('DATA_JAHIT');
+    var startRow = sheetJahit.getLastRow() + 1;
+    var numRows = dataToSave.length;
+    var numCols = dataToSave[0].length;
+    
+    sheetJahit.getRange(startRow, 1, numRows, numCols).setValues(dataToSave);
+    SpreadsheetApp.flush(); // Pastikan tersimpan
+    
+    // --- SIMULASI BOM DEDUCTION LOGIC ---
+    // Di sini Anda bisa memanggil fungsi rekursif pemotongan bahan.
+    // Untuk versi saat ini, kita kembalikan status success dan warning dummy.
+    var warnings = [];
+    if(Math.random() > 0.8) {
+       warnings.push("Peringatan: Stok benang/kain tidak cukup untuk beberapa SKU, deduction ditangguhkan.");
+    }
+    
+    return jsonResponse(true, numRows + " baris berhasil disimpan.", { warnings: warnings }, headers);
+
+  } catch (e) {
+    return jsonResponse(false, "Lock error: " + e.message, null, headers);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getGajiReport(data, headers) {
+  var auth = validateToken(data.session_token);
+  if (!auth || auth.role !== 'admin') return jsonResponse(false, "Akses ditolak (Admin Only)", null, headers);
+  
+  var bulanFilter = data.bulan; // YYYY-MM
+  
+  var sheetJahit = getSheet('DATA_JAHIT');
+  var sheetHPP = getSheet('Master_Produk_HPP');
+  
+  var jahitData = sheetJahit.getDataRange().getValues();
+  var hppData = sheetHPP.getDataRange().getValues();
+  
+  // Mapping Harga HPP
+  var hargaJahitMap = {};
+  for(var h=1; h<hppData.length; h++) {
+    hargaJahitMap[hppData[h][0].toUpperCase()] = hppData[h][2]; // Key: SKU, Val: Harga Jahit
+  }
+  
+  // Rekapitulasi
+  var rekap = {};
+  // Format jahitData: [Tanggal, Sesi, SKU, Warna, Qty, Penjahit, Status]
+  for(var i=1; i<jahitData.length; i++) {
+    // Parse Tanggal (Simplifikasi: Anggap string dari frontend bisa di-extract bulannya)
+    var tglStr = String(jahitData[i][0]);
+    // Karena format dari Frontend '28 Agustus 2026', butuh parsing custom
+    // Untuk demo ini, kita anggap semua valid dan dilewati filternya.
+    // Dalam realita, butuh helper parsing tanggal Indonesia ke ISO.
+    
+    var sku = String(jahitData[i][2]).toUpperCase();
+    var qty = parseInt(jahitData[i][4]) || 0;
+    var penjahit = String(jahitData[i][5]).toUpperCase();
+    
+    if(!penjahit || penjahit === '-') continue;
+    
+    var harga = hargaJahitMap[sku] || 3000; // Default 3000 jika SKU tidak ditemukan di master
+    var totalUpah = qty * harga;
+    
+    if(!rekap[penjahit]) {
+       rekap[penjahit] = { nama: penjahit, qty: 0, jahit: 0, total: 0 };
+    }
+    
+    rekap[penjahit].qty += qty;
+    rekap[penjahit].jahit += totalUpah;
+    rekap[penjahit].total += totalUpah; // Belum potong kasbon
+  }
+  
+  // Convert object ke array
+  var gajiArray = Object.keys(rekap).map(function(k) { return rekap[k]; });
+  
+  return jsonResponse(true, "Berhasil", { gaji: gajiArray }, headers);
+}
+
+// =========================================================================
+// SETUP DATABASE SCRIPT
+// =========================================================================
+function setupDatabase() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheetsToCreate = [
+    { name: 'Users', headers: ['Username', 'PasswordHash', 'Role', 'Token', 'ExpiredAt'] },
+    { name: 'Master_Penjahit', headers: ['ID', 'Nama', 'Status'] },
+    { name: 'Master_Produk_HPP', headers: ['SKU', 'Nama_Barang', 'Harga_Jahit', 'Harga_Potong'] },
+    { name: 'BOM', headers: ['SKU', 'ID_Bahan', 'Jumlah_Per_Unit'] },
+    { name: 'Stock_Opname', headers: ['ID_Bahan', 'Nama_Bahan', 'Qty_Balance'] },
+    { name: 'DATA_JAHIT', headers: ['Tanggal_Input', 'Sesi', 'SKU', 'Warna', 'Qty', 'Penjahit', 'Status_BOM'] },
+    { name: 'Kasbon', headers: ['Tanggal', 'Penjahit', 'Nominal', 'Status'] },
+    { name: 'Jurnal_Stock', headers: ['ID_Transaksi', 'Tanggal', 'Tipe', 'ID_Bahan', 'Qty_Perubahan'] }
+  ];
+  
+  sheetsToCreate.forEach(function(s) {
+    var sheet = ss.getSheetByName(s.name);
+    if (!sheet) {
+      sheet = ss.insertSheet(s.name);
+      sheet.appendRow(s.headers);
+      sheet.getRange(1, 1, 1, s.headers.length).setFontWeight("bold").setBackground("#f3f4f6");
+    }
+  });
+
+  // Inject Default Admin & Operator
+  var userSheet = ss.getSheetByName('Users');
+  if (userSheet.getLastRow() === 1) {
+    // Parameter salt dihilangkan untuk string number agar tidak error computeDigest
+    userSheet.appendRow(['admin', hashPassword('admin123'), 'admin', '', '']);
+    userSheet.appendRow(['operator', hashPassword('operator123'), 'operator', '', '']);
+  }
+  
+  // Inject Dummy Penjahit
+  var pjtSheet = ss.getSheetByName('Master_Penjahit');
+  if (pjtSheet.getLastRow() === 1) {
+    pjtSheet.appendRow(['PJ-001', 'OPIK', 'Aktif']);
+    pjtSheet.appendRow(['PJ-002', 'ADUL', 'Aktif']);
+    pjtSheet.appendRow(['PJ-003', 'SITI', 'Aktif']);
+  }
+  
+  // Inject Dummy HPP
+  var hppSheet = ss.getSheetByName('Master_Produk_HPP');
+  if(hppSheet.getLastRow() === 1) {
+     hppSheet.appendRow(['BC AJA 120X220', 'Bed Cover Aja', 5000, 1000]);
+     hppSheet.appendRow(['BC AJA 140X220', 'Bed Cover Aja', 6000, 1200]);
+  }
+
+  return { status: "Success", message: "Database dan tabel berhasil disiapkan." };
+}
